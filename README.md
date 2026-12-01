@@ -17,7 +17,7 @@ This is an independent repackaging. It is not affiliated with or endorsed by the
 
 ## Why this exists
 
-- **The plugin is not always an option.** On Claude Code on the web, `nvk/llm-wiki` is not in the plugin catalog, declaring its marketplace in the project's settings did not load it, and adding the marketplace by hand is lost with the container. There, the files have to live in the repository or in a folder the agent already reads.
+- **The plugin is not always an option.** On Claude Code on the web, `nvk/llm-wiki` is not in the plugin catalog, declaring its marketplace in the project's settings did not load it, and adding the marketplace by hand is lost with the container. There, the files have to live in the repository or in a folder the agent already reads. That is also the cheapest way: nothing to download or install when a session starts.
 - **A plugin's paths do not work outside the plugin.** The original texts call their helper through a variable that only exists inside an installed plugin, and name their commands with a `wiki:` prefix that is not valid in a file name on Windows. Both have to be adapted, for any agent.
 - **One adaptation serves every agent.** Once the texts no longer depend on the plugin, the same files work for Claude Code and for OpenCode. The distribution is derived only from the Claude Code plugin of `nvk/llm-wiki`, so both get the same commands and the same skill, and there is one set of adaptations to maintain.
 

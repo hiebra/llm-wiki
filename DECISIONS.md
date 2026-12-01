@@ -116,5 +116,7 @@ Upstream publishes `llm-wiki` as a Claude Code plugin, and its repository is als
 
 So a project cannot make the plugin available to its own cloud sessions by committing a declaration, which is what an ephemeral container needs. Files committed to the repository are there in every session.
 
+There is a second reason, which would hold even if one of those ways worked: a container starts from scratch, so a plugin would have to be downloaded and installed at the start of every session. Files committed to the repository cost nothing at startup and need no network.
+
 *What this test does not cover:* an interactive session on a user's own machine, where Claude Code can ask whether to trust a marketplace declared by the project. There the plugin may well be the better choice.
 
