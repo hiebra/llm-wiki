@@ -1,0 +1,14 @@
+{
+  "name": "llm-wiki-distribution",
+  "private": true,
+  "description": "Builds a distribution of nvk/llm-wiki for agents that cannot use it as a plugin",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build/build.mjs",
+    "test": "node --test \"test/*.test.mjs\""
+  }
+}

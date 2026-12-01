@@ -1,0 +1,65 @@
+diff --git a/.agents/commands/wiki-adapter.md b/.agents/commands/wiki-adapter.md
+index 5330e064533340fdc97f2fd84c2e325d1ebe68d2..c5ae3f56796b6442940f9a520ae0a97164bda1be 100644
+--- a/.agents/commands/wiki-adapter.md
++++ b/.agents/commands/wiki-adapter.md
+@@ -43,9 +43,9 @@ For Claude Code, use:
+ python3 .agents/skills/wiki-manager/bin/llm-wiki adapter <subcommand>
+ ```
+ 
+-In a source checkout, use `scripts/llm-wiki`. Other runtimes should use the
+-bundled `bin/llm-wiki` relative to the installed plugin root described in the
+-adapter reference. Do not assume the command is globally installed.
++In a source checkout, use `scripts/llm-wiki`. Other runtimes, such as
++OpenCode, use the same command, as described in the adapter reference. Do not
++assume the command is globally installed.
+ 
+ ## Management operations
+ 
+diff --git a/.agents/skills/wiki-manager/SKILL.md b/.agents/skills/wiki-manager/SKILL.md
+index a60fa6c0f25e0c796a695c18bf0e337219023625..dee8a427ff3dee707e365ead4bed90f27357c942 100644
+--- a/.agents/skills/wiki-manager/SKILL.md
++++ b/.agents/skills/wiki-manager/SKILL.md
+@@ -123,6 +123,9 @@ For an action plus URL, run `adapter route --intent <effect> --resource <url>
+ "wiki." On a match, read its adapter-owned guide; provider steps live there. A
+ URL alone is not write authorization. See
+ [references/adapters.md](references/adapters.md).
++The bundled deterministic helper runs as
++`python3 .agents/skills/wiki-manager/bin/llm-wiki <subcommand>`; on Windows, if
++`python3` does not exist, use `py -3` or `python` with the same path.
+ 
+ Explicit `wiki skill-factory <request>` selects the registered named adapter;
+ do not invent a URL route. Run show/doctor and read its guide. It never
+diff --git a/.agents/skills/wiki-manager/references/adapters.md b/.agents/skills/wiki-manager/references/adapters.md
+index 2531cf739c93368746d829a943c1a27f5e42405a..b70c0e3c840e97cfcbb35a8fc5e85df71c5575c0 100644
+--- a/.agents/skills/wiki-manager/references/adapters.md
++++ b/.agents/skills/wiki-manager/references/adapters.md
+@@ -67,10 +67,11 @@ repositories remain separately named, for example `bitcoin-wiki`.
+ 
+ ## Locate the bundled CLI
+ 
+-Use the bundled `bin/llm-wiki` from the installed plugin root. Claude exposes
+-`$CLAUDE_PLUGIN_ROOT`; Codex supplies the installed skill path, whose plugin
+-root is two directories above `skills/wiki/SKILL.md`; OpenCode uses its loaded
+-plugin path. In a source checkout, use `scripts/llm-wiki`.
++Use the bundled helper and always run it through the interpreter:
++`python3 .agents/skills/wiki-manager/bin/llm-wiki`. On Windows, if `python3`
++does not exist, use `py -3` or `python` with the same path. This works the same
++from Claude Code and OpenCode. In a source checkout of upstream llm-wiki, use
++`scripts/llm-wiki`.
+ 
+ Do not assume a globally installed `llm-wiki` executable. In examples below,
+ `LLM_WIKI` means the resolved bundled or source-checkout executable.
+diff --git a/.agents/skills/wiki-manager/references/specialists.md b/.agents/skills/wiki-manager/references/specialists.md
+index b2fe7ddfc14a02cb0d39705e42aaf3772da460b9..1478d4982cda96bbfbb78a0d93fd00e8d273c123 100644
+--- a/.agents/skills/wiki-manager/references/specialists.md
++++ b/.agents/skills/wiki-manager/references/specialists.md
+@@ -83,7 +83,8 @@ network access, or permission to spawn agents.
+ 
+ ## Deterministic management
+ 
+-Use the bundled helper relative to the installed plugin root, or
++Run the bundled helper as
++`python3 .agents/skills/wiki-manager/bin/llm-wiki` (shown as `llm-wiki` below), or
+ `scripts/llm-wiki` in a source checkout:
+ 
+ ```bash

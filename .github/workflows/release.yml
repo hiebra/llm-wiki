@@ -1,0 +1,107 @@
+# Publishes a release of the distribution for a release of nvk/llm-wiki.
+#
+# Once a week it looks for the latest upstream release (its latest `vX.Y.Z`
+# tag). If this repository has no release for it yet, it builds the
+# distribution, runs the tests and, only if they pass, publishes it. If an
+# adaptation no longer applies, the run fails and nothing is published.
+#
+# It can also be started by hand, always on main: with no inputs it does the
+# same; `ref` picks an upstream tag, and `suffix` publishes a corrected
+# release of the same upstream version (1.0.0-2).
+
+name: Release
+
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Upstream tag to build from, for example v1.0.0 (default, the latest)
+        required: false
+        type: string
+      suffix:
+        description: Number of a corrected release of the same upstream version, for example 2
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      INPUT_REF: ${{ inputs.ref }}
+      INPUT_SUFFIX: ${{ inputs.suffix }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Decide what to release
+        id: plan
+        run: |
+          ref="$INPUT_REF"
+          if [ -z "$ref" ]; then
+            ref=$(git ls-remote --tags --refs https://github.com/nvk/llm-wiki.git 'v*' \
+              | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+          fi
+          if ! printf '%s' "$ref" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::'$ref' is not an upstream release tag (vX.Y.Z)"; exit 1
+          fi
+          if [ -n "$INPUT_SUFFIX" ] && ! printf '%s' "$INPUT_SUFFIX" | grep -Eq '^[1-9][0-9]*$'; then
+            echo "::error::the suffix must be a number"; exit 1
+          fi
+          tag="$ref${INPUT_SUFFIX:+-$INPUT_SUFFIX}"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "Release $tag already exists: nothing to do."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Test
+        if: steps.plan.outputs.publish == 'true'
+        env:
+          LLM_WIKI_REF: ${{ steps.plan.outputs.ref }}
+        run: npm test
+
+      - name: Build
+        if: steps.plan.outputs.publish == 'true'
+        env:
+          REF: ${{ steps.plan.outputs.ref }}
+        run: node build/build.mjs --ref "$REF" ${INPUT_SUFFIX:+--suffix "$INPUT_SUFFIX"}
+
+      - name: Publish
+        if: steps.plan.outputs.publish == 'true'
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+          VERSION: ${{ steps.plan.outputs.version }}
+          REF: ${{ steps.plan.outputs.ref }}
+        run: |
+          commit=$(node -p "require('./dist/tree/llm-wiki.json').upstream.commit")
+          {
+            echo "Distribution of [nvk/llm-wiki](https://github.com/nvk/llm-wiki) $REF (upstream commit \`$commit\`)."
+            echo
+            echo "Download \`llm-wiki-install.mjs\` and run it with the folder your agent reads:"
+            echo
+            echo '```'
+            echo "node llm-wiki-install.mjs .claude"
+            echo '```'
+            echo
+            echo "See the [README](https://github.com/$GITHUB_REPOSITORY#installing) for the other destinations and options."
+          } > notes.md
+          gh release create "$TAG" "dist/llm-wiki-$VERSION.tar.gz" dist/llm-wiki-install.mjs \
+            --target "$GITHUB_SHA" --title "llm-wiki $VERSION" --notes-file notes.md
