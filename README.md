@@ -2,7 +2,12 @@
 
 A distribution of [`nvk/llm-wiki`](https://github.com/nvk/llm-wiki) for coding agents that cannot install it as a plugin.
 
-`nvk/llm-wiki` lets an agent build and maintain a wiki: it ingests sources, compiles them into linked articles and answers questions from them. It is published as a Claude Code plugin. This repository repackages that plugin as plain files (commands, one skill and its Python helpers) that can be placed in a project or in an agent's global folder, for Claude Code, OpenCode and other agents that read commands and skills from a folder.
+`nvk/llm-wiki` lets an agent build and maintain a wiki: it ingests sources, compiles them into linked articles and answers questions from them. It is published as a Claude Code plugin. This repository repackages that plugin as plain files (commands, one skill and its Python helpers) that can be placed in a project or in an agent's global folder.
+
+It is useful for two things:
+
+1. **Using `llm-wiki` with Claude Code where a plugin cannot be installed**, such as Claude Code on the web, whose containers start from scratch in every session. The files live in the repository, so they are there when the session starts.
+2. **Using `llm-wiki` with OpenCode.** Taking the plugin out of its plugin form is most of what OpenCode needs, so the same adaptation gives OpenCode the full set of commands and the skill, placed in the folders it reads.
 
 This is an independent repackaging. It is not affiliated with or endorsed by the authors of `nvk/llm-wiki`. All the wiki functionality is theirs; see [Credits and license](#credits-and-license).
 
@@ -12,9 +17,9 @@ This is an independent repackaging. It is not affiliated with or endorsed by the
 
 ## Why this exists
 
-- **Plugins are not always an option.** Some environments, such as ephemeral cloud containers, cannot install a plugin from a marketplace. There, the files have to live in the repository or in a folder the agent already reads.
-- **One source for every agent.** The distribution is derived only from the Claude Code plugin of `nvk/llm-wiki`, so every agent gets the same commands and the same skill.
-- **A plugin's paths do not work outside the plugin.** The original texts call their helper through a variable that only exists inside an installed plugin, and name their commands with a `wiki:` prefix that is not valid in a file name on Windows. Both have to be adapted.
+- **Plugins are not always an option.** An ephemeral cloud container cannot keep a plugin installed from a marketplace: it is gone when the session ends. There, the files have to live in the repository or in a folder the agent already reads.
+- **A plugin's paths do not work outside the plugin.** The original texts call their helper through a variable that only exists inside an installed plugin, and name their commands with a `wiki:` prefix that is not valid in a file name on Windows. Both have to be adapted, for any agent.
+- **One adaptation serves every agent.** Once the texts no longer depend on the plugin, the same files work for Claude Code and for OpenCode. The distribution is derived only from the Claude Code plugin of `nvk/llm-wiki`, so both get the same commands and the same skill, and there is one set of adaptations to maintain.
 
 ## What a release will contain
 
@@ -83,4 +88,4 @@ How well a given agent and model follow the commands is outside the scope of the
 
 `llm-wiki` is the work of [nvk](https://github.com/nvk/llm-wiki) and is distributed under the MIT License. Each release of this repository includes the upstream license file, unchanged, and records the upstream version and commit it was built from.
 
-The license of this repository's own code (the build, the adaptations and the installer) is yet to be added.
+This repository's own code (the build, the adaptations and the installer) is also under the MIT License; see [LICENSE](LICENSE).
