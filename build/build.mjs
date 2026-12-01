@@ -114,6 +114,9 @@ export function adaptText(text, scripts) {
 function fetchUpstream(upstream, ref, dir) {
   mkdirSync(dir, { recursive: true });
   git(['init', '-q'], { cwd: dir });
+  // Upstream's files are taken byte for byte: no line-ending conversion, which
+  // git does by default on Windows and would keep the patch from applying.
+  git(['config', 'core.autocrlf', 'false'], { cwd: dir });
   const r = git(['fetch', '-q', '--depth', '1', upstream, ref], { cwd: dir, allowFailure: true });
   if (r.status !== 0) fail(`could not fetch ${ref} from ${upstream}\n${r.stderr || ''}`.trim());
   git(['checkout', '-q', 'FETCH_HEAD'], { cwd: dir });
