@@ -1,0 +1,5 @@
+{
+  "repository": "nvk/llm-wiki",
+  "variant": "claude-plugin",
+  "scripts": ["llm-wiki-session"]
+}

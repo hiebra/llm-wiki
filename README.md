@@ -13,7 +13,7 @@ This is an independent repackaging. It is not affiliated with or endorsed by the
 
 ## Status
 
-**Design stage. Nothing has been released yet.** This README describes what the repository is going to publish and why. The reasons behind each choice, with the measurements that support them, are in [DECISIONS.md](DECISIONS.md).
+**No release has been published yet.** The build, the installer and their tests are in this repository; the first release will correspond to `nvk/llm-wiki` 1.0.0. The reasons behind each choice, with the measurements that support them, are in [DECISIONS.md](DECISIONS.md).
 
 ## Why this exists
 
@@ -21,13 +21,14 @@ This is an independent repackaging. It is not affiliated with or endorsed by the
 - **A plugin's paths do not work outside the plugin.** The original texts call their helper through a variable that only exists inside an installed plugin, and name their commands with a `wiki:` prefix that is not valid in a file name on Windows. Both have to be adapted, for any agent.
 - **One adaptation serves every agent.** Once the texts no longer depend on the plugin, the same files work for Claude Code and for OpenCode. The distribution is derived only from the Claude Code plugin of `nvk/llm-wiki`, so both get the same commands and the same skill, and there is one set of adaptations to maintain.
 
-## What a release will contain
+## What a release contains
 
-Two files per release:
+Two files:
 
-1. **The distribution**: an archive with one folder, `.agents/`.
+1. **`llm-wiki-<version>.tar.gz`**, the distribution: an archive with one folder, `.agents/`, and a manifest.
 
    ```
+   llm-wiki.json                  version, upstream commit and a hash of every file
    .agents/
    ├── commands/                  the /wiki and /wiki-<name> commands
    └── skills/
@@ -38,18 +39,50 @@ Two files per release:
            └── LICENSE            the license of nvk/llm-wiki
    ```
 
-2. **The installer**: a single Node.js program with no dependencies.
+2. **`llm-wiki-install.mjs`**, the installer: a single Node.js program with no dependencies.
 
 The texts in the distribution refer to their own files with paths that start with `.agents/`. Those paths are only right if the folder is used exactly there, so **the distribution is not meant to be copied by hand: it is installed with the installer**, which places the files in the folder you choose and rewrites those paths to match.
 
 ## Installing
 
-The installer takes the destination folder:
+Download `llm-wiki-install.mjs` from a release and run it with the folder your agent reads. It downloads the distribution of its own version; to work offline, download the archive too and pass it with `--from`.
 
-- **Inside a project** (for example `.claude` or `.opencode` at the project root): paths are written relative to the project root. The result is the same on every machine, so it can be committed.
-- **Outside a project** (for example `~/.claude` or `~/.config/opencode`): paths are written as absolute paths. The result depends on the machine, so the installer has to run on each one.
+Inside a project, from the project root:
 
-The exact command line will be documented here with the first release.
+```bash
+node llm-wiki-install.mjs .claude
+```
+
+```bash
+node llm-wiki-install.mjs .opencode
+```
+
+Paths are written relative to the project root. The result is the same on every machine, so it can be committed.
+
+For every project of a user:
+
+```bash
+node llm-wiki-install.mjs ~/.claude
+```
+
+```bash
+node llm-wiki-install.mjs ~/.config/opencode
+```
+
+Paths are written as absolute paths. The result belongs to that machine, so the installer has to run on each one.
+
+In both cases the commands go to `<destination>/commands` and the skill to `<destination>/skills/wiki-manager`. Other files in the destination are left alone.
+
+| Option | What it does |
+|---|---|
+| `--from <archive>` | Uses that archive instead of downloading one |
+| `--project <dir>` | The project root, when it is not the current folder |
+| `--check` | Changes nothing; fails if what is installed was modified or is incomplete |
+| `--force` | Overwrites files of the destination that the installer did not put there |
+
+Running the installer again with a newer release upgrades in place: it removes the files of the earlier release that the new one no longer has. What it installed is recorded in `<destination>/skills/wiki-manager/.llm-wiki-install.json`.
+
+Which folders an agent reads is up to the agent. Claude Code reads `.claude` in the project and `~/.claude`; in our tests it did not pick up commands from other folders.
 
 ### Why everyone has to run the installer
 
@@ -72,15 +105,27 @@ If a mistake in this repository's own adaptations has to be fixed between two up
 A GitHub Action builds each release, so every release comes out of the same process:
 
 1. It takes the upstream release.
-2. It copies the Claude Code plugin and applies the adaptations.
+2. It copies the Claude Code plugin and applies the adaptations: the mechanical ones in `build/build.mjs` and the manual ones in `build/adaptations.patch`.
 3. It runs the tests.
 4. Only if they pass, it publishes the release.
 
-The Action checks upstream for a new release periodically and can also be started by hand. If an adaptation no longer applies to a new upstream release, nothing is published until it is fixed.
+The Action looks for a new upstream release once a week and can also be started by hand. If an adaptation no longer applies to a new upstream release, nothing is published until it is fixed.
+
+To build locally (needs git and Python 3):
+
+```bash
+node build/build.mjs --ref v1.0.0
+```
+
+The result is written to `dist/`. With `--draft`, the build writes its result even when a check fails and lists what fails, which is how `adaptations.patch` is brought up to date for a new upstream release.
 
 ## Tests
 
-The tests are deterministic and need no model: they check the structure of the distribution, that no path of the original plugin is left behind, that the installer produces paths that exist for a destination inside and outside a project, and that the Python helpers start on Linux and on Windows.
+```bash
+npm test
+```
+
+The tests are deterministic and need no model. They build the distribution from upstream and check its structure, that no path of the original plugin is left behind, that the installer produces paths that exist for a destination inside and outside a project, and that the Python helpers start. They run on Linux and on Windows.
 
 How well a given agent and model follow the commands is outside the scope of these tests. It depends on the model, and has to be checked by whoever adopts the distribution with theirs.
 

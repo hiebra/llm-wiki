@@ -95,3 +95,11 @@ The Action checks upstream periodically for a new release and can be started by 
 *Why:* every release comes out of the same process, not out of someone's machine. If an adaptation no longer applies to a new upstream release, the build fails and nothing is published until the adaptation is fixed.
 
 *Considered instead:* publishing when a tag is pushed to this repository. Releases here follow upstream's releases, not this repository's own changes, so the trigger is upstream.
+
+## 9. Upstream's texts are changed only where the plugin form requires it
+
+The adaptations are limited to what stops working outside a plugin: the command namespace, the path of the helpers and the paths relative to the plugin root. Everything else is upstream's text, unchanged, including its defaults.
+
+*Why:* the distribution should behave like `llm-wiki`. A project that wants different defaults, for example to keep a project wiki under version control, sets them in the project, not in the distribution.
+
+*How it is kept:* the mechanical rules are in `build/build.mjs` and the few manual rewordings in `build/adaptations.patch`. The build fails if the patch does not apply or if anything that depends on the plugin is left.
