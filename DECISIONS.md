@@ -103,3 +103,18 @@ The adaptations are limited to what stops working outside a plugin: the command 
 *Why:* the distribution should behave like `llm-wiki`. A project that wants different defaults, for example to keep a project wiki under version control, sets them in the project, not in the distribution.
 
 *How it is kept:* the mechanical rules are in `build/build.mjs` and the few manual rewordings in `build/adaptations.patch`. The build fails if the patch does not apply or if anything that depends on the plugin is left.
+
+## 10. Why not the plugin itself
+
+Upstream publishes `llm-wiki` as a Claude Code plugin, and its repository is also a plugin marketplace. Where that plugin can be installed, it is the natural way to use `llm-wiki`, and this distribution is not needed for Claude Code. It exists for the places where the plugin cannot be relied on. For Claude Code on the web, we checked three ways of getting it, on 2026-12-01 with Claude Code 2.1.333:
+
+| Way | Result |
+|---|---|
+| The plugin catalog offered in the product | `nvk/llm-wiki` was not found in it. A search by name returned other wiki plugins, by other authors. This was a keyword search, not a full listing. |
+| Declaring upstream's marketplace in the project (`extraKnownMarketplaces` and `enabledPlugins` in `.claude/settings.json`) | In a new session with a clean user configuration, run without a user interface, the marketplace was not added and the plugin did not load: `/wiki:lint` was not available. |
+| Adding the marketplace by hand (`claude plugin marketplace add nvk/llm-wiki`) | It works, but it is recorded in the user's configuration, which does not survive the container. |
+
+So a project cannot make the plugin available to its own cloud sessions by committing a declaration, which is what an ephemeral container needs. Files committed to the repository are there in every session.
+
+*What this test does not cover:* an interactive session on a user's own machine, where Claude Code can ask whether to trust a marketplace declared by the project. There the plugin may well be the better choice.
+
