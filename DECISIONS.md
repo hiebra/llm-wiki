@@ -1,6 +1,6 @@
 # Decisions
 
-Why this repository is the way it is. Each decision states what was chosen, what was considered instead and what evidence there is. Decisions made before the first release may still change; this file is updated when they do.
+Why this repository is the way it is. Each decision states what was chosen, what was considered instead and what evidence there is. A decision can still change; this file is updated when one does.
 
 ## 1. A single source: the Claude Code plugin of upstream
 
