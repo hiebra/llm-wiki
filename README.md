@@ -1,2 +1,91 @@
 # llm-wiki
-llm-wiki
+
+A distribution of [`nvk/llm-wiki`](https://github.com/nvk/llm-wiki) for coding agents that cannot install it as a plugin.
+
+`nvk/llm-wiki` lets an agent build and maintain a wiki: it ingests sources, compiles them into linked articles and answers questions from them. It is published as a Claude Code plugin. This repository repackages that plugin as plain files (commands, one skill and its Python helpers) that can be placed in a project or in an agent's global folder.
+
+It is useful for two things:
+
+1. **Using `llm-wiki` with Claude Code where a plugin cannot be installed**, such as Claude Code on the web, whose containers start from scratch in every session. The files live in the repository, so they are there when the session starts.
+2. **Using `llm-wiki` with OpenCode.** Taking the plugin out of its plugin form is most of what OpenCode needs, so the same adaptation gives OpenCode the full set of commands and the skill, placed in the folders it reads.
+
+This is an independent repackaging. It is not affiliated with or endorsed by the authors of `nvk/llm-wiki`. All the wiki functionality is theirs; see [Credits and license](#credits-and-license).
+
+## Status
+
+**Design stage. Nothing has been released yet.** This README describes what the repository is going to publish and why. The reasons behind each choice, with the measurements that support them, are in [DECISIONS.md](DECISIONS.md).
+
+## Why this exists
+
+- **Plugins are not always an option.** An ephemeral cloud container cannot keep a plugin installed from a marketplace: it is gone when the session ends. There, the files have to live in the repository or in a folder the agent already reads.
+- **A plugin's paths do not work outside the plugin.** The original texts call their helper through a variable that only exists inside an installed plugin, and name their commands with a `wiki:` prefix that is not valid in a file name on Windows. Both have to be adapted, for any agent.
+- **One adaptation serves every agent.** Once the texts no longer depend on the plugin, the same files work for Claude Code and for OpenCode. The distribution is derived only from the Claude Code plugin of `nvk/llm-wiki`, so both get the same commands and the same skill, and there is one set of adaptations to maintain.
+
+## What a release will contain
+
+Two files per release:
+
+1. **The distribution**: an archive with one folder, `.agents/`.
+
+   ```
+   .agents/
+   ├── commands/                  the /wiki and /wiki-<name> commands
+   └── skills/
+       └── wiki-manager/
+           ├── SKILL.md
+           ├── references/
+           ├── bin/               the Python helpers
+           └── LICENSE            the license of nvk/llm-wiki
+   ```
+
+2. **The installer**: a single Node.js program with no dependencies.
+
+The texts in the distribution refer to their own files with paths that start with `.agents/`. Those paths are only right if the folder is used exactly there, so **the distribution is not meant to be copied by hand: it is installed with the installer**, which places the files in the folder you choose and rewrites those paths to match.
+
+## Installing
+
+The installer takes the destination folder:
+
+- **Inside a project** (for example `.claude` or `.opencode` at the project root): paths are written relative to the project root. The result is the same on every machine, so it can be committed.
+- **Outside a project** (for example `~/.claude` or `~/.config/opencode`): paths are written as absolute paths. The result depends on the machine, so the installer has to run on each one.
+
+The exact command line will be documented here with the first release.
+
+### Why everyone has to run the installer
+
+A distribution that works wherever it is copied, with no rewriting, would be simpler. We tried it and it was not reliable with every model; the test and its numbers are in [DECISIONS.md](DECISIONS.md#5-paths-are-written-out-and-rewritten-at-install-time). Paths written out in full were followed correctly by every model we tried, so that is what the installer produces, for everyone.
+
+## Requirements
+
+- **Python 3**, for the helpers of `llm-wiki`. On Windows, `py -3` or `python` if `python3` does not exist.
+- **Node.js**, to run the installer.
+- **git**, which `llm-wiki` uses for some of its commands.
+
+## Versions
+
+A release of this repository corresponds to a release of `nvk/llm-wiki` and carries the same version number. A new release is published when upstream publishes one.
+
+If a mistake in this repository's own adaptations has to be fixed between two upstream releases, the corrected release gets a suffix (`1.0.0-2`). A published release is never changed.
+
+## How a release is built
+
+A GitHub Action builds each release, so every release comes out of the same process:
+
+1. It takes the upstream release.
+2. It copies the Claude Code plugin and applies the adaptations.
+3. It runs the tests.
+4. Only if they pass, it publishes the release.
+
+The Action checks upstream for a new release periodically and can also be started by hand. If an adaptation no longer applies to a new upstream release, nothing is published until it is fixed.
+
+## Tests
+
+The tests are deterministic and need no model: they check the structure of the distribution, that no path of the original plugin is left behind, that the installer produces paths that exist for a destination inside and outside a project, and that the Python helpers start on Linux and on Windows.
+
+How well a given agent and model follow the commands is outside the scope of these tests. It depends on the model, and has to be checked by whoever adopts the distribution with theirs.
+
+## Credits and license
+
+`llm-wiki` is the work of [nvk](https://github.com/nvk/llm-wiki) and is distributed under the MIT License. Each release of this repository includes the upstream license file, unchanged, and records the upstream version and commit it was built from.
+
+This repository's own code (the build, the adaptations and the installer) is also under the MIT License; see [LICENSE](LICENSE).
