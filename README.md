@@ -11,9 +11,11 @@ It is useful for two things:
 
 This is an independent repackaging. It is not affiliated with or endorsed by the authors of `nvk/llm-wiki`. All the wiki functionality is theirs; see [Credits and license](#credits-and-license).
 
-## Status
+## Releases
 
-**No release has been published yet.** The build, the installer and their tests are in this repository; the first release will correspond to `nvk/llm-wiki` 1.0.0. The reasons behind each choice, with the measurements that support them, are in [DECISIONS.md](DECISIONS.md).
+Releases are on the [releases page](https://github.com/hiebra/llm-wiki/releases). Each one corresponds to a release of `nvk/llm-wiki` and carries its version number; the first is 1.0.0.
+
+The reasons behind each choice made here, with the measurements that support them, are in [DECISIONS.md](DECISIONS.md).
 
 ## Why this exists
 
@@ -45,7 +47,7 @@ The texts in the distribution refer to their own files with paths that start wit
 
 ## Installing
 
-Download `llm-wiki-install.mjs` from a release and run it with the folder your agent reads. It downloads the distribution of its own version; to work offline, download the archive too and pass it with `--from`.
+Download `llm-wiki-install.mjs` from [a release](https://github.com/hiebra/llm-wiki/releases) and run it with the folder your agent reads. It downloads the distribution of its own version; to work offline, download the archive too and pass it with `--from`.
 
 Inside a project, from the project root:
 
