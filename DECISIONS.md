@@ -1,0 +1,97 @@
+# Decisions
+
+Why this repository is the way it is. Each decision states what was chosen, what was considered instead and what evidence there is. Decisions made before the first release may still change; this file is updated when they do.
+
+## 1. A single source: the Claude Code plugin of upstream
+
+Everything in the distribution is derived from the Claude Code plugin of [`nvk/llm-wiki`](https://github.com/nvk/llm-wiki): its commands, its `wiki-manager` skill with its references, and its Python helpers. No other variant of upstream is used.
+
+*Why:* with one source, every agent gets the same commands and the same skill, and there is one set of adaptations to maintain.
+
+## 2. Commands stay commands
+
+The `/wiki` and `/wiki-<name>` commands are distributed as command files, not converted into skills.
+
+*Considered instead:* publishing in the [Agent Skills](https://agentskills.io/specification) layout and installing with a skills installer such as [`vercel-labs/skills`](https://github.com/vercel-labs/skills). That format and that tool handle skills only; they have no notion of command files. Converting each command into a skill would fit the format, but not every agent lets the user invoke a skill as `/name` with arguments, which is how these commands are used.
+
+## 3. One release per upstream release, in a neutral folder
+
+A release is one archive with a single folder, `.agents/`, holding `commands/` and `skills/wiki-manager/`. It is the same archive for every agent.
+
+*Considered instead:* one archive per agent (`.claude/`, `.opencode/`). Two archives for the same content means two things to keep identical. The name `.agents/` belongs to no agent in particular; the installer puts the content where each agent reads it.
+
+*Versions:* a release carries the version of the upstream release it is built from. A fix to this repository's own adaptations between two upstream releases is published with a suffix (`1.0.0-2`); a published release is never changed, so that anyone can tell which one they have.
+
+## 4. The Python helpers live inside the skill
+
+The helpers are in `skills/wiki-manager/bin/` and are always run through the interpreter (`python3 <path>`), never directly.
+
+*Why:* the skill carries everything it needs, with no separate scripts folder. Going through the interpreter avoids depending on the shebang line and the executable bit, which do not work on Windows. Python accepts `/` in paths on Windows.
+
+## 5. Paths are written out, and rewritten at install time
+
+The texts of the commands and of the skill name the files they need: a reference document to read, a helper to run. In the original plugin those paths go through a variable that only exists inside an installed plugin. Outside a plugin there are two ways to replace it.
+
+- **Written out.** The text contains the path, for example `.claude/skills/wiki-manager/bin/llm-wiki`. It is only right for one location, so installing somewhere else means rewriting it.
+- **Location-independent.** The text names no location. The agent loads a skill, the agent runtime tells it where that skill is, and the agent builds the path itself. Nothing has to be rewritten, wherever the files are copied.
+
+The second is simpler to distribute, so it was tested before choosing.
+
+### The test
+
+Run on 2026-12-01, without a user interface (`opencode run` and `claude -p`), on Linux.
+
+Setup: the real `wiki-manager` skill, plus a five-line "locator" skill whose only content is where `wiki-manager` is, relative to itself. Two commands were adapted to use it: the real lint command, which reads one reference document, and a short command that runs the lint helper and reports its last line. Each command starts by asking the agent to load the locator, and not to load the much larger `wiki-manager` skill. The same files were placed, unchanged, in several locations.
+
+**OpenCode 2.4.1 with `alibaba/qwen3.8-27b`, variant `medium`.** Locations: `.opencode/` in the project, `.agents/` in the project, `.opencode/` in a parent folder, `~/.config/opencode` and `$XDG_CONFIG_HOME/opencode`.
+
+| What was measured | Result |
+|---|---|
+| The lint command read the right reference document, from the install location | 5 of 5 locations |
+| The model loaded the large skill it was told not to load | 16 of 16 runs |
+| The model loaded the locator skill | 4 of 13 runs that had one |
+| Short command, location-independent: ran the helper as told and reported its result | 5 of 8 runs |
+| Short command, path written out: same check | 3 of 3 runs |
+
+In the three location-independent runs that went wrong, the model applied a fix nobody asked for (twice) or reported a clean result without running the helper (once).
+
+**Claude Code 2.1 with `claude-opus-5-5`, effort `medium`.** Locations: `.claude/` in the project, `~/.claude`, `.agents/` in the project and `.claude/` in a parent folder.
+
+| What was measured | Result |
+|---|---|
+| `.claude/` in the project and `~/.claude`: loaded only the locator, read the right reference and ran the right helper | 4 of 4 runs |
+| `.agents/` in the project and `.claude/` in a parent folder: the command was recognised | 0 of 4 runs |
+
+### What the test does and does not show
+
+- Resolving a location from a loaded skill works: both runtimes tell the agent where a skill is.
+- With `qwen3.8-27b`, the location-independent form was followed less faithfully than a written-out path. The numbers are small, but they point one way, and a written-out path does not depend on the model at all.
+- With `claude-opus-5-5` the location-independent form worked as designed, in the two locations Claude Code reads.
+- Claude Code did not pick up commands from `.agents/` or from a parent folder's `.claude/`.
+- **A limitation of the OpenCode runs:** `opencode run` does not expand a `/command`. The model received the text as typed and looked for the command file on disk by itself. So these runs do not show whether OpenCode recognises commands in each of those locations when used interactively; that remains to be tested. Skill loading did go through OpenCode's own skill tool, and worked in all five locations.
+
+### The decision
+
+Paths are written out. In the release they start with `.agents/`, and the installer rewrites them for the destination. This applies to everyone, including agents and models for which the location-independent form worked: one way of installing, one thing to test, and no difference in behaviour between users.
+
+*Considered instead:* distributing the location-independent form for the models that handle it, with the rewriting as an optional extra for the rest. It would mean two forms of the same distribution, and a user would have to know in advance which one their model needs.
+
+## 6. The installer is separate from the distribution
+
+The installer is a Node.js program with no dependencies, published next to the archive and not inside it. It takes a destination folder, copies the content there and rewrites the paths: relative to the project root when the destination is inside a project, absolute when it is outside.
+
+*Why:* an installation inside a project is the same on every machine and can be committed; an installation outside a project depends on the machine and has to be run on each one. One program covers both. Keeping it out of the archive keeps the archive to what the agent reads.
+
+## 7. Tests need no model
+
+The tests check what can be verified mechanically: the structure of the distribution, that no path of the original plugin is left, that the installer produces paths that exist, and that the helpers start on Linux and on Windows.
+
+*Why:* they have to run on every change, for free, and give the same answer every time. How a model follows the commands is real and matters (see decision 5), but it varies by model and costs money to measure, so it belongs to whoever adopts the distribution with a given agent and model.
+
+## 8. Releases are built and published by a GitHub Action
+
+The Action checks upstream periodically for a new release and can be started by hand. It builds from the upstream release, applies the adaptations, runs the tests and publishes only if they pass.
+
+*Why:* every release comes out of the same process, not out of someone's machine. If an adaptation no longer applies to a new upstream release, the build fails and nothing is published until the adaptation is fixed.
+
+*Considered instead:* publishing when a tag is pushed to this repository. Releases here follow upstream's releases, not this repository's own changes, so the trigger is upstream.
