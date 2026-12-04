@@ -20,7 +20,9 @@ A release is one archive with a single folder, `.agents/`, holding `commands/` a
 
 *Considered instead:* one archive per agent (`.claude/`, `.opencode/`). Two archives for the same content means two things to keep identical. The name `.agents/` belongs to no agent in particular; the installer puts the content where each agent reads it.
 
-*Versions:* a release carries the version of the upstream release it is built from. A fix to this repository's own adaptations between two upstream releases is published with a suffix (`1.0.0-2`); a published release is never changed, so that anyone can tell which one they have.
+*Versions:* a release carries the version of the upstream release it is built from. A fix to this repository's own adaptations between two upstream releases is published with a suffix (`1.0.0+2`); a published release is never changed, so that anyone can tell which one they have.
+
+*The suffix is `+N`, not `-N`:* in semver, `1.0.0-2` is a pre-release, ordered **before** `1.0.0`, so any tool that understands semver would take the fix for an older, unstable version. `+N` is build metadata: the same upstream version, packaged again, not ordered before it. The tag keeps the `+` (`v1.0.0+2`, written `%2B` in a URL). The archive name writes it `_` (`llm-wiki-1.0.0_2.tar.gz`), because GitHub renames asset names with special characters to dots and documents no list of them; with `_` the name does not depend on it.
 
 ## 4. The Python helpers live inside the skill
 

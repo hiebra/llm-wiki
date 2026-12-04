@@ -116,8 +116,8 @@ test('the same input gives the same archive', () => {
 
 test('a suffix gives a version of its own', () => {
   const r = build({ ref: REF, suffix: '2', out: join(WORK, 'dist-suffix') });
-  assert.equal(r.version, `${built.version}-2`);
-  assert.ok(existsSync(join(WORK, 'dist-suffix', `llm-wiki-${built.version}-2.tar.gz`)));
+  assert.equal(r.version, `${built.version}+2`);
+  assert.ok(existsSync(join(WORK, 'dist-suffix', `llm-wiki-${built.version}_2.tar.gz`)));
 });
 
 test('the mechanical adaptations rewrite what depends on the plugin', () => {

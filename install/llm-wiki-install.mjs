@@ -15,7 +15,8 @@
 //   project root, so the result is the same on every machine;
 // - anywhere else: absolute, so the result belongs to this machine.
 //
-// --from     the distribution archive (llm-wiki-<version>.tar.gz). Without it,
+// --from     the distribution archive (llm-wiki-<version>.tar.gz, with a `+` of
+//            the version written `_`). Without it,
 //            the archive of this installer's version is downloaded.
 // --check    changes nothing; fails if what is installed was modified.
 // --force    overwrites files of the destination that this program did not install.
@@ -87,7 +88,9 @@ async function loadArchive(from) {
     return readFileSync(from);
   }
   if (VERSION === '0.0.0-dev') fail('this installer is not from a release; give the archive with --from');
-  const url = `${RELEASES}/v${VERSION}/llm-wiki-${VERSION}.tar.gz`;
+  // The tag keeps the `+` of a fix (v1.0.0+2), encoded in the URL; the archive
+  // name writes it `_` (llm-wiki-1.0.0_2.tar.gz).
+  const url = `${RELEASES}/${encodeURIComponent(`v${VERSION}`)}/llm-wiki-${VERSION.replace('+', '_')}.tar.gz`;
   let response;
   try {
     response = await fetch(url);
