@@ -27,7 +27,7 @@ The reasons behind each choice made here, with the measurements that support the
 
 Two files:
 
-1. **`llm-wiki-<version>.tar.gz`**, the distribution: an archive with one folder, `.agents/`, and a manifest.
+1. **`llm-wiki-<version>.tar.gz`** (with a `+` of the version written `_`), the distribution: an archive with one folder, `.agents/`, and a manifest.
 
    ```
    llm-wiki.json                  version, upstream commit and a hash of every file
@@ -100,7 +100,7 @@ A distribution that works wherever it is copied, with no rewriting, would be sim
 
 A release of this repository corresponds to a release of `nvk/llm-wiki` and carries the same version number. A new release is published when upstream publishes one.
 
-If a mistake in this repository's own adaptations has to be fixed between two upstream releases, the corrected release gets a suffix (`1.0.0-2`). A published release is never changed.
+If a mistake in this repository's own adaptations has to be fixed between two upstream releases, the corrected release gets a suffix: version `1.0.0+2`, tag `v1.0.0+2`, archive `llm-wiki-1.0.0_2.tar.gz`. A published release is never changed.
 
 ## How a release is built
 

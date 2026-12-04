@@ -7,7 +7,8 @@
 #
 # It can also be started by hand, always on main: with no inputs it does the
 # same; `ref` picks an upstream tag, and `suffix` publishes a corrected
-# release of the same upstream version (1.0.0-2).
+# release of the same upstream version (1.0.0+2, tag v1.0.0+2, archive
+# llm-wiki-1.0.0_2.tar.gz).
 
 name: Release
 
@@ -61,7 +62,7 @@ jobs:
           if [ -n "$INPUT_SUFFIX" ] && ! printf '%s' "$INPUT_SUFFIX" | grep -Eq '^[1-9][0-9]*$'; then
             echo "::error::the suffix must be a number"; exit 1
           fi
-          tag="$ref${INPUT_SUFFIX:+-$INPUT_SUFFIX}"
+          tag="$ref${INPUT_SUFFIX:++$INPUT_SUFFIX}"
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
@@ -103,5 +104,5 @@ jobs:
             echo
             echo "See the [README](https://github.com/$GITHUB_REPOSITORY#installing) for the other destinations and options."
           } > notes.md
-          gh release create "$TAG" "dist/llm-wiki-$VERSION.tar.gz" dist/llm-wiki-install.mjs \
+          gh release create "$TAG" "dist/llm-wiki-${VERSION/+/_}.tar.gz" dist/llm-wiki-install.mjs \
             --target "$GITHUB_SHA" --title "llm-wiki $VERSION" --notes-file notes.md

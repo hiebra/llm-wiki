@@ -10,7 +10,8 @@
 //    (`adaptations.patch`).
 // 4. Checks the invariants of the result.
 // 5. Writes, into <out>:
-//      llm-wiki-<version>.tar.gz   the distribution
+//      llm-wiki-<version>.tar.gz   the distribution, with the `+` of a version
+//                                  written `_` (GitHub may rename it in asset names)
 //      llm-wiki-install.mjs        the installer, stamped with the version
 //      tree/                       the same content, unpacked (for the tests)
 //
@@ -263,6 +264,12 @@ function parseArgs(argv) {
   return args;
 }
 
+// The name of the archive of a version. A `+` is written `_`, because GitHub
+// may rename asset names with special characters (1.0.0+2 -> llm-wiki-1.0.0_2.tar.gz).
+export function archiveName(version) {
+  return `llm-wiki-${version.replace('+', '_')}.tar.gz`;
+}
+
 export function build({ ref, suffix, out, upstream, draft = false }) {
   const config = JSON.parse(readFileSync(join(HERE, 'upstream.json'), 'utf8'));
   const url = upstream || process.env.LLM_WIKI_UPSTREAM || `https://github.com/${config.repository}.git`;
@@ -273,7 +280,9 @@ export function build({ ref, suffix, out, upstream, draft = false }) {
     const { commit, time } = fetchUpstream(url, ref, up);
     const upstreamVersion = JSON.parse(readFileSync(join(up, config.variant, '.claude-plugin', 'plugin.json'), 'utf8')).version;
     if (/^v\d/.test(ref) && ref !== `v${upstreamVersion}`) fail(`${ref} declares version ${upstreamVersion} in its plugin.json`);
-    const version = suffix ? `${upstreamVersion}-${suffix}` : upstreamVersion;
+    // A fix of this repository's own adaptations is build metadata (semver):
+    // 1.0.0+2 is not ordered before 1.0.0, as the pre-release 1.0.0-2 would be.
+    const version = suffix ? `${upstreamVersion}+${suffix}` : upstreamVersion;
 
     mkdirSync(stage, { recursive: true });
     buildTree(up, stage, config);
@@ -299,7 +308,7 @@ export function build({ ref, suffix, out, upstream, draft = false }) {
     const outDir = resolve(out);
     rmSync(outDir, { recursive: true, force: true });
     mkdirSync(outDir, { recursive: true });
-    const archive = `llm-wiki-${version}.tar.gz`;
+    const archive = archiveName(version);
     writeFileSync(join(outDir, archive), tarGz(entries, time));
     const installer = readFileSync(INSTALLER, 'utf8');
     if (!installer.includes("const VERSION = '0.0.0-dev';")) fail('the installer has no version line to stamp');
