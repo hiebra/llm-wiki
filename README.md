@@ -127,9 +127,21 @@ The result is written to `dist/`. With `--draft`, the build writes its result ev
 npm test
 ```
 
-The tests are deterministic and need no model. They build the distribution from upstream and check its structure, that no path of the original plugin is left behind, that the installer produces paths that exist for a destination inside and outside a project, and that the Python helpers start. They run on Linux and on Windows.
+The tests are deterministic and need no model. They build the distribution from upstream and check its structure, that no path of the original plugin is left behind, that the installer produces paths that exist for a destination inside and outside a project, and that the Python helpers start. They run on Linux and on Windows. Where OpenCode is installed (on Linux in CI), they also check that OpenCode lists the commands and the skill of an installed distribution.
 
-How well a given agent and model follow the commands is outside the scope of these tests. It depends on the model, and has to be checked by whoever adopts the distribution with theirs.
+How well a given agent and model follow the commands is outside the scope of these tests: it depends on the model, costs money to measure and varies from run to run.
+
+## Behavioural bench
+
+[`bench/`](bench/README.md) measures that, on demand: it runs upstream's behavioural cases and some of our own through OpenCode with the models and reasoning variants you choose, has Claude judge the results blind, and compares stored results. Running and comparing are separate steps, and a single case can be run on its own:
+
+```bash
+npm run bench:list
+npm run bench -- --model 27b --variant medium --case cmd-query --repeat 1
+npm run bench:compare -- bench/results/<batch> [other batches…]
+```
+
+It is never part of `npm test`; see [decision 11](DECISIONS.md#11-a-behavioural-bench-run-on-demand-separate-from-the-tests).
 
 ## Credits and license
 

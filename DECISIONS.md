@@ -84,11 +84,11 @@ The installer is a Node.js program with no dependencies, published next to the a
 
 *Why:* an installation inside a project is the same on every machine and can be committed; an installation outside a project depends on the machine and has to be run on each one. One program covers both. Keeping it out of the archive keeps the archive to what the agent reads.
 
-## 7. Tests need no model
+## 7. The tests run on every change need no model
 
-The tests check what can be verified mechanically: the structure of the distribution, that no path of the original plugin is left, that the installer produces paths that exist, and that the helpers start on Linux and on Windows.
+`npm test`, run by `test.yml` on every push and pull request, checks what can be verified mechanically: the structure of the distribution, that no path of the original plugin is left, that the installer produces paths that exist, that the helpers start on Linux and on Windows, and, where OpenCode is installed (on Linux in CI, at the version pinned in `bench/pins.json`), that OpenCode itself lists the router command, every `/wiki-<name>` command and the `wiki-manager` skill. That last check starts `opencode serve` but sends nothing to a model.
 
-*Why:* they have to run on every change, for free, and give the same answer every time. How a model follows the commands is real and matters (see decision 5), but it varies by model and costs money to measure, so it belongs to whoever adopts the distribution with a given agent and model.
+*Why:* these tests have to run on every change, for free, and give the same answer every time. How a model follows the commands is real and matters (see decision 5), but it varies by model and costs money to measure, so it is measured apart, on demand (decision 11), and never decides whether a change or a release goes in.
 
 ## 8. Releases are built and published by a GitHub Action
 
@@ -121,4 +121,22 @@ So a project cannot make the plugin available to its own cloud sessions by commi
 There is a second reason, which would hold even if one of those ways worked: a container starts from scratch, so a plugin would have to be downloaded and installed at the start of every session. Files committed to the repository cost nothing at startup and need no network.
 
 *What this test does not cover:* an interactive session on a user's own machine, where Claude Code can ask whether to trust a marketplace declared by the project. There the plugin may well be the better choice.
+
+## 11. A behavioural bench, run on demand, separate from the tests
+
+`bench/` runs the behavioural cases of upstream's `tests/promptfooconfig.yaml` (at the upstream commit pinned in `bench/pins.json`) plus cases of our own, through OpenCode, against the distribution built from this repository, and has Claude judge the results. It lives here, next to what it measures, but it is not part of `npm test` and `test.yml` never runs it; `bench.yml` runs it only by hand.
+
+How it works:
+
+- **Run, judge and compare are separate steps.** `bench:run` runs cells (one model with one explicit reasoning variant) over cases and stores one result per run. `bench:judge` judges stored runs that lack a judgment by the current judge. `bench:compare` only reads stored, judged results and writes a report; it runs no model. `npm run bench` is prepare, run and judge; it never compares.
+- **Everything is a parameter.** Any OpenCode model, any variant it declares, any subset of cases, modes and repetitions (`--model 27b --variant medium --case cmd-query --repeat 1`) can be run on its own, with no code change. A variant the model does not declare is refused before anything is spent. `npm run bench:list` lists the case ids and the model aliases.
+- **Results carry what they were made with:** model, variant, build, OpenCode version and case hash (the case's text, rubric and fixture), and each judgment carries its judge (model, effort and prompt version). So results of different runs, days and batches combine, and the comparison refuses to put side by side what differs, saying why: different cases, OpenCode versions, builds or judges, or different variants of different models.
+- **Comparisons are fixed before running.** Models are compared only at the same variant: one is "better" only with at least 10 points more rubrics passed and a 95 % bootstrap interval of the paired difference (per case and mode) that excludes 0; otherwise "no difference shown". Variants of a model are compared in the order none < low < medium < xhigh against cost in tokens and time; the recommended one is the lowest whose interval against the best does not fall below −10 points.
+- **The judge is blind and measured.** It sees the request, the rubric, the observable transcript and the files the run changed (measured by the harness), never the model, variant or stack. A fixed 10 % of runs, chosen by hash, is judged twice, and the report gives the judge's own variance.
+- **Spending has limits.** A batch stops when the cost reported by the providers, or the judge's cost, passes the limits of `pins.json`, or when provider failures (key, quota, rate limit) pass 20 % of runs. A stopped batch resumes where it stopped.
+- **Stored results say nothing about the machine.** Paths of the run, the home and personal folders are replaced by placeholders before anything is written.
+
+*Why:* decision 5 showed that how a model follows the commands decides whether the distribution works, and that it varies by model and variant. Measuring it needs money, time and a judge, and gives answers that vary from run to run: useful to choose a model or a variant, or to see whether an adaptation helps, but not something to gate a change on. Every run costs money and the work is incremental, so the bench runs exactly what is asked, keeps every result, and compares only what is comparable.
+
+*What it does not show:* the cases are short and run on small fixtures; a model that passes them can still fail on a real wiki. The judge is one model and can be wrong; its variance is reported, its bias is not measured. Upstream's own comparison with Claude Code is out of scope.
 

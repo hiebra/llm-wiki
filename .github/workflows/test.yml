@@ -1,5 +1,8 @@
 # Runs the tests on every push and pull request, on Linux and on Windows.
 # They need no model: they build the distribution from upstream and check it.
+# On Linux, OpenCode (the version of bench/pins.json) is installed so the
+# detection test can start it; elsewhere that test is skipped.
+# The model bench is not run here: see bench.yml.
 
 name: Test
 
@@ -22,4 +25,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      - if: runner.os == 'Linux'
+        run: npm install -g "@opencode/cli@$(node -p "require('./bench/pins.json').opencode")"
       - run: npm test
