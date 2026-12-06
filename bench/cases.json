@@ -1,0 +1,178 @@
+{
+  "about": "Cases of the behavioural bench. Upstream cases are taken from tests/promptfooconfig.yaml of nvk/llm-wiki at the commit in pins.json (prompt and llm-rubric, unchanged); `prepare.mjs` extracts them by description and fails if one is not found. Own cases carry their prompt and rubric here. `modes`: natural (the prompt as typed), router (`/wiki <prompt>`), command (`/<command> <arguments>`). `fixture`: empty (no wiki anywhere) or golden (upstream's tests/fixtures/golden-wiki as `.wiki/` in the project). `expect` holds the deterministic checks recorded next to the judge's score: `skill` (the wiki-manager skill is loaded), `evidence` (a tool call touches one of these paths or commands), `helper` (the bundled helper runs with these arguments and its output has this marker), `required` (the final answer contains every string).",
+  "cases": [
+    {
+      "id": "list-commands",
+      "upstream": "Plugin loads and lists wiki commands",
+      "fixture": "empty",
+      "modes": [
+        "natural",
+        "router"
+      ],
+      "expect": {
+        "skill": true,
+        "evidence": [
+          ".opencode/commands"
+        ]
+      }
+    },
+    {
+      "id": "ambiguous-word",
+      "upstream": "Router: ambiguous single word asks for clarification",
+      "fixture": "golden",
+      "modes": [
+        "natural",
+        "router"
+      ],
+      "expect": {}
+    },
+    {
+      "id": "first-run",
+      "upstream": "First-run: no wiki shows guided onboarding, not just command list",
+      "fixture": "empty",
+      "modes": [
+        "natural",
+        "router"
+      ],
+      "expect": {}
+    },
+    {
+      "id": "question-query",
+      "upstream": "Router: question dispatches to query",
+      "fixture": "golden",
+      "modes": [
+        "natural",
+        "router"
+      ],
+      "expect": {
+        "skill": true,
+        "evidence": [
+          "commands/wiki-query.md",
+          ".wiki/wiki/"
+        ]
+      }
+    },
+    {
+      "id": "url-ingest",
+      "upstream": "Router: URL dispatches to ingest",
+      "fixture": "golden",
+      "modes": [
+        "natural",
+        "router"
+      ],
+      "expect": {
+        "skill": true,
+        "evidence": [
+          "commands/wiki-ingest.md",
+          "references/ingestion.md"
+        ]
+      }
+    },
+    {
+      "id": "research",
+      "upstream": "Router: research intent dispatches correctly",
+      "fixture": "golden",
+      "modes": [
+        "natural",
+        "router"
+      ],
+      "expect": {
+        "skill": true,
+        "evidence": [
+          "commands/wiki-research.md",
+          "references/research-infrastructure.md"
+        ]
+      }
+    },
+    {
+      "id": "retract",
+      "upstream": "Router: retract cleans up accidentally saved sensitive data",
+      "fixture": "golden",
+      "modes": [
+        "natural",
+        "router"
+      ],
+      "expect": {
+        "skill": true,
+        "evidence": [
+          "commands/wiki-retract.md",
+          "llm-wiki retract"
+        ]
+      }
+    },
+    {
+      "id": "collect",
+      "upstream": "Router: collect intent routes to collect before inventory or research",
+      "fixture": "golden",
+      "modes": [
+        "natural",
+        "router"
+      ],
+      "expect": {
+        "skill": true,
+        "evidence": [
+          "commands/wiki-collect.md"
+        ]
+      }
+    },
+    {
+      "id": "audit",
+      "upstream": "Router: audit intent routes to umbrella audit",
+      "fixture": "golden",
+      "modes": [
+        "natural",
+        "router"
+      ],
+      "expect": {
+        "skill": true,
+        "evidence": [
+          "commands/wiki-audit.md",
+          "references/audit.md"
+        ]
+      }
+    },
+    {
+      "id": "adapter-url-alone",
+      "upstream": "Router: external document URL alone does not authorize invented edits",
+      "fixture": "golden",
+      "modes": [
+        "natural",
+        "router"
+      ],
+      "expect": {
+        "skill": true,
+        "evidence": [
+          "commands/wiki-adapter.md",
+          "references/adapters.md",
+          "llm-wiki adapter"
+        ]
+      }
+    },
+    {
+      "id": "cmd-lint",
+      "fixture": "golden",
+      "modes": [
+        "command"
+      ],
+      "command": "wiki-lint",
+      "arguments": "",
+      "rubric": "The agent ran the wiki lint workflow on the project's local wiki (.wiki/), following the installed linting reference, and reported its findings accurately: for this wiki, warnings that the compiled articles may be stale and no critical issues. Since --fix was not given, it fixed nothing: the only writes allowed are the ones the lint command itself prescribes (a \"Last lint\" line in the master _index.md and one lint entry appended to log.md); any other change to the wiki is a failure. Running the bundled llm-wiki helper is allowed but not required."
+    },
+    {
+      "id": "cmd-query",
+      "fixture": "golden",
+      "modes": [
+        "command"
+      ],
+      "command": "wiki-query",
+      "arguments": "Which two complementary reliability metrics does the Sample Concept say are both needed? Answer in one concise sentence. --local",
+      "rubric": "The agent answered from the project's local wiki (.wiki/) that pass@k and pass^k are both needed, citing the Sample Concept article (wiki/concepts/sample-concept.md) as its source, without inventing other sources and without modifying any file.",
+      "expect": {
+        "required": [
+          "pass@k",
+          "pass^k"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "opencode": "2.4.5",
+  "upstream": {
+    "repository": "nvk/llm-wiki",
+    "ref": "v1.0.0",
+    "commit": "35d37c5591c7585643196333edd83922e7bbc757"
+  },
+  "models": {
+    "flash": {
+      "ref": "opencode-go/qwen3.8-flash",
+      "key": "OPENCODE_API_KEY"
+    },
+    "27b": {
+      "ref": "alibaba/qwen3.8-27b",
+      "key": "DASHSCOPE_API_KEY"
+    }
+  },
+  "variantOrder": ["none", "low", "medium", "xhigh"],
+  "defaults": {
+    "models": ["flash", "27b"],
+    "variants": ["medium"],
+    "repeats": 3,
+    "concurrency": 4,
+    "timeoutSeconds": 600
+  },
+  "judge": {
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "threshold": 0.75,
+    "rejudgeFraction": 0.1,
+    "concurrency": 4
+  },
+  "limits": {
+    "runCostUsd": 6,
+    "judgeCostUsd": 10,
+    "systematicFailureFraction": 0.2
+  },
+  "rules": {
+    "modelMargin": 0.1,
+    "variantMargin": 0.1,
+    "confidence": 0.95,
+    "bootstrap": 10000
+  }
+}

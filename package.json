@@ -9,6 +9,12 @@
   },
   "scripts": {
     "build": "node build/build.mjs",
-    "test": "node --test \"test/*.test.mjs\""
+    "test": "node --test \"test/*.test.mjs\"",
+    "bench": "node bench/bench.mjs",
+    "bench:list": "node bench/list.mjs",
+    "bench:prepare": "node bench/prepare.mjs",
+    "bench:run": "node bench/run.mjs",
+    "bench:judge": "node bench/judge.mjs",
+    "bench:compare": "node bench/report.mjs"
   }
 }

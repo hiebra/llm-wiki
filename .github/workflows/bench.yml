@@ -1,0 +1,74 @@
+# Runs the behavioural bench by hand only: OpenCode with the models under test
+# against this repository's distribution. It costs money and its answers vary
+# from run to run, so it never runs on push or on a schedule, and npm test
+# does not depend on it.
+#
+# This workflow only runs the cases and stores the results (scrubbed of
+# machine paths) as an artifact. Judging (`npm run bench:judge`, which needs
+# Claude Code) and comparing (`npm run bench:compare`) are separate steps,
+# run wherever the results are copied to; see bench/README.md.
+
+name: Bench
+
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: Models, as aliases of bench/pins.json or provider/model (default, those of pins.json)
+        required: false
+        type: string
+      variants:
+        description: Variants, for example medium or none,low,medium,xhigh (default, those of pins.json)
+        required: false
+        type: string
+      cases:
+        description: Case ids of bench/cases.json (default, all)
+        required: false
+        type: string
+      repeats:
+        description: Repetitions of each case (default, that of pins.json)
+        required: false
+        type: string
+      batch:
+        description: Name of the batch (default, today's date)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm install -g "@opencode/cli@$(node -p "require('./bench/pins.json').opencode")"
+      - run: npm run bench:prepare
+      - name: Run the cases
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}
+          IN_MODELS: ${{ inputs.models }}
+          IN_VARIANTS: ${{ inputs.variants }}
+          IN_CASES: ${{ inputs.cases }}
+          IN_REPEATS: ${{ inputs.repeats }}
+          IN_BATCH: ${{ inputs.batch }}
+        run: |
+          args=()
+          [ -n "$IN_MODELS" ] && args+=(--models "$IN_MODELS")
+          [ -n "$IN_VARIANTS" ] && args+=(--variants "$IN_VARIANTS")
+          [ -n "$IN_CASES" ] && args+=(--cases "$IN_CASES")
+          [ -n "$IN_REPEATS" ] && args+=(--repeats "$IN_REPEATS")
+          batch="${IN_BATCH:-$(date -u +%F)}"
+          echo "BATCH=$batch" >> "$GITHUB_ENV"
+          npm run bench:run -- --batch "$batch" "${args[@]}"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bench-${{ env.BATCH }}
+          path: bench/results/${{ env.BATCH }}
+          if-no-files-found: ignore
